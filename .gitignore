@@ -1,0 +1,13 @@
+# build / render outputs
+renders/
+**/_frames_*/
+*.mp4
+quiz-*.html
+quiz-preview-*.html
+# deps / cruft
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+# generated VO script dumps
+vo_script_*.txt

@@ -1,0 +1,36 @@
+{
+  "id": "ep027",
+  "title": "Guess the Food in 3 Seconds",
+  "theme": "easyfoods",
+  "mode": "name_reveal",
+  "blur_reveal": false,
+  "timer": 3,
+  "total": 100,
+  "diet": "no_pork_no_beef",
+  "questions": [
+    {
+      "id": "q1",
+      "name": "Pizza",
+      "a": "Pizza",
+      "b": "",
+      "c": "",
+      "correct": "A",
+      "answer": "Pizza",
+      "country": "Pizza",
+      "question": "",
+      "difficulty": "Easy",
+      "img": "assets/images/ep027/pizza.jpg",
+      "timer": 3
+    }
+  ],
+
+  "_NOTES": {
+    "theme": "'easyfoods' = name-and-reveal layout (big image + GUESS THE <NOUN> title, no A/B/C, brands-style star + draining progress bar + reveal). Other themes: 'brands', 'flags', 'science'.",
+    "mode": "'name_reveal' = silent timer, answer VO at reveal.",
+    "answer_fields": "name / a / answer / country are all set to the food/answer name; correct='A'. The runtime reveal text reads q[correct.toLowerCase()] (=q.a). Keep them in sync.",
+    "img": "assets/images/<epid>/<slug>.jpg — slug = lowercased name, non-alphanumerics -> underscore. Upload via review_server.cjs.",
+    "timer": "per-question seconds (top-level 'timer' is the default).",
+    "duplicates": "answer names must be UNIQUE across the deck (no duplicate reveals/images).",
+    "optional_top_level": "bg_video, countdown_video, sweeps, html_scenes, hide_tier_badge, timings{} (override pacing)."
+  }
+}
