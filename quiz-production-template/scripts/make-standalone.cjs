@@ -75,18 +75,6 @@ const THEMES = {
     largeImg:  true,
     swapImg:   true,
   },
-  animals: {
-    bg:        '#0a0f05',
-    tintRgb:   '217,119,6',
-    hdrGrad:   'linear-gradient(90deg,#0a0f05 0%,#3d2a00 30%,#92550a 58%,#d97706 80%,#f59e0b 100%)',
-    optLbl:    '#b45309',
-    accentRgb: '245,158,11',
-    accent:    '#f59e0b',
-    hudColor:  '#f59e0b',
-    largeImg:  true,
-    blur: { easy:'6px', medium:'8px', difficult:'12px', hard:'14px' },
-    blurMode: 'halfClear',
-  },
   geography: {
     bg:        '#0a0f05',
     tintRgb:   '245,158,11',
