@@ -1,9 +1,10 @@
 # build / render outputs
 renders/
 **/_frames_*/
-*.mp4
 quiz-*.html
 quiz-preview-*.html
+# note: *.mp4 is intentionally NOT ignored — bg videos live in
+# quiz-production-template/shared-assets/visuals/bg/. Render outputs go under renders/.
 # deps / cruft
 node_modules/
 __pycache__/

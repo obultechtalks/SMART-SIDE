@@ -59,11 +59,22 @@ These are **path conventions** (not shipped here — provide on the target machi
 └── EP005_Brands_Quiz/images/star-badge.png    ← gold star PNG (hue-shifted to purple)
 ```
 
-**Shared assets you must carry to a new machine** (the template can't bundle them all):
-`vo/_shared/enc_*` (10) + `vo/_shared/ms_*` (7), the 5 SFX mp3s, `character.png`,
-`bulb.svg`, `yt-icon.png`, `sweep_easy.png`, `star-badge.png`, and the per-section
-BG videos. Fonts (Nunito) load via Google Fonts `@import` (needs internet at build,
-or self-host).
+**Shared assets are bundled** in `quiz-production-template/shared-assets/` (≈29 MB):
+`sounds/vo/_shared/{enc_*,ms_*}` (17), the 5 SFX mp3s, `character.png`, `bulb.svg`,
+`yt-icon.png`, `visuals/sweep_easy.png`, `star-badge.png`, and 10 `visuals/bg/*.mp4`.
+Fonts (Nunito) load via Google Fonts `@import` (needs internet at build, or self-host).
+
+Deploy them into the repo layout on a fresh machine (run from this folder):
+```bash
+cd quiz-production-template/shared-assets
+mkdir -p ../../public/assets/sounds/vo ../../public/assets/visuals/<epid>_bg
+cp -R sounds/*            ../../public/assets/sounds/      # SFX + vo/_shared
+cp character.png bulb.svg yt-icon.png  ../../public/assets/
+cp visuals/sweep_easy.png ../../public/assets/visuals/
+cp visuals/bg/*.mp4       ../../public/assets/visuals/<epid>_bg/   # point EF_BG_SRCS here
+cp star-badge.png         ../../public/assets/             # point STAR_BADGE here
+```
+(Set `<epid>` and the `EF_BG_SRCS` / `STAR_BADGE` paths in the scripts per §3.)
 
 ---
 
