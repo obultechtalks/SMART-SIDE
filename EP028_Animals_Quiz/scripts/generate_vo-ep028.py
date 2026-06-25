@@ -5,41 +5,34 @@ Voice: Alex (yl2ZDV1MzN4HbQJbMihG) — SmartSide house voice.
 Model: eleven_multilingual_v2.
 Output: public/assets/sounds/vo/ep028/  (per-episode subfolder)
 
-Format (name-and-reveal, same as EP027 easyfoods):
-  - SILENT during the timer phase — viewer just looks at the animal + ticking timer.
-  - One answer VO fires at reveal:  "Lion! You got it!"
-  - Scene clips handled in CapCut — SCENE_SCRIPTS=[] skips them here.
+Two clips per question:
+  q_qN  — hint VO fires at timer START  (e.g. "Buzz buzz")
+  a_qN  — answer VO fires at REVEAL     (e.g. "Bee! You got it!")
 
 Run:
-  python3 EP028_Animals_Quiz/scripts/generate_vo-ep028.py --dry-run        # write script.txt only
-  python3 EP028_Animals_Quiz/scripts/generate_vo-ep028.py                  # full run
-  python3 EP028_Animals_Quiz/scripts/generate_vo-ep028.py --only a_q1      # one clip
-  python3 EP028_Animals_Quiz/scripts/generate_vo-ep028.py --force --only a_q1
+  python3 EP028_Animals_Quiz/scripts/generate_vo-ep028.py --dry-run
+  python3 EP028_Animals_Quiz/scripts/generate_vo-ep028.py
+  python3 EP028_Animals_Quiz/scripts/generate_vo-ep028.py --force --only q_q12 a_q12
 """
 
-import argparse, json, os, re, time
+import argparse, json, os, time
 from pathlib import Path
 import requests
 
-ROOT       = Path(__file__).resolve().parent.parent.parent     # …/smart-side
+ROOT       = Path(__file__).resolve().parent.parent.parent
 DATA       = ROOT / "public" / "data" / "ep028_animals.json"
 OUT_DIR    = ROOT / "public" / "assets" / "sounds" / "vo" / "ep028"
 SCRIPT_TXT = Path(__file__).resolve().parent / "vo_script_ep028.txt"
 
-# NEVER hardcode the key — read it from the environment:
-#   export ELEVENLABS_API_KEY="sk_..."   (or set it inline before the command)
 API_KEY  = os.environ.get("ELEVENLABS_API_KEY", "")
 VOICE_ID = "yl2ZDV1MzN4HbQJbMihG"
 MODEL    = "eleven_multilingual_v2"
 
-SCENE_SETTINGS  = {"stability": 0.45, "similarity_boost": 0.80, "style": 0.72, "use_speaker_boost": True, "speed": 1.05}
+HINT_SETTINGS   = {"stability": 0.50, "similarity_boost": 0.78, "style": 0.65, "use_speaker_boost": True, "speed": 1.10}
 ANSWER_SETTINGS = {"stability": 0.40, "similarity_boost": 0.82, "style": 0.82, "use_speaker_boost": True, "speed": 1.08}
 
-# Intro/outro handled in CapCut — leave empty to skip scene clips here.
 SCENE_SCRIPTS = []
 
-# Reveal = animal name + short reaction. Cycles deterministically so no two
-# consecutive questions repeat and each phrase spreads ~4x across 100 Qs.
 REACTIONS = [
     "You got it!", "Fantastic!", "You're on a roll!", "Nailed it!", "Amazing!",
     "Too easy!", "Nice one!", "Spot on!", "Crushing it!", "Wild guess?",
@@ -48,47 +41,113 @@ REACTIONS = [
     "Well done!", "Right on!", "Impressive!", "You're an animal expert!",
 ]
 
-# National animals/birds get an educational reveal. Shared animals (Tiger, Lion,
-# Elephant, Bear) are NOT tagged — multiple countries claim them. All others get
-# just the name + reaction from the normal pool.
-ANSWER_OVERRIDES = {
-    "q3":  "Cow! Nepal's national animal!",
-    "q10": "Rooster! France's national bird!",
-    "q11": "Llama! Bolivia's national animal!",
-    "q12": "Moose! Sweden's national animal!",
-    "q14": "Jaguar! Belize's national animal!",
-    "q19": "Peacock! India's national bird!",
-    "q20": "Giant Panda! China's national animal!",
-    "q21": "Kangaroo! Australia's national animal!",
-    "q22": "Bald Eagle! America's national bird!",
-    "q26": "Kiwi! New Zealand's national bird!",
-    "q27": "Emu! Australia's national bird!",
-    "q28": "Flamingo! The Bahamas' national bird!",
-    "q29": "Beaver! Canada's national animal!",
-    "q30": "Springbok! South Africa's national animal!",
-    "q31": "Komodo Dragon! Indonesia's national animal!",
-    "q32": "Scarlet Macaw! Honduras' national bird!",
-    "q33": "Hoopoe! Israel's national bird!",
-    "q34": "Keel-billed Toucan! Belize's national bird!",
-    "q35": "Sri Lanka Junglefowl! Sri Lanka's national bird!",
-    "q36": "Fennec Fox! Algeria's national animal!",
-    "q37": "Robin! The United Kingdom's national bird!",
-    "q38": "Mute Swan! Denmark's national bird!",
-    "q51": "Markhor! Pakistan's national animal!",
-    "q52": "Philippine Eagle! The Philippines' national bird!",
-    "q53": "Quetzal! Guatemala's national bird!",
-    "q54": "Himalayan Monal! Nepal's national bird!",
-    "q55": "Harpy Eagle! Panama's national bird!",
-    "q56": "Carabao! The Philippines' national animal!",
-    "q57": "Cock-of-the-rock! Peru's national bird!",
-    "q58": "Black-necked Crane! Bhutan's national bird!",
-    "q59": "Golden Eagle! Mexico's national bird!",
-    "q60": "Okapi! The Congo's national animal!",
-    "q61": "Grey Crowned Crane! Uganda's national bird!",
-    "q62": "Wolverine! Finland's national animal!",
-    "q63": "King Cobra! India's national reptile!",
-    "q75": "American Bison! The national mammal of the USA!",
+# Hint lines — spoken during the timer phase (q_qN slots).
+# Modelled on the competitor formula: sound effect OR punchy description.
+HINT_LINES = {
+    "q1":  "Man's best friend",
+    "q2":  "Meow meow",
+    "q3":  "Moo moo",
+    "q4":  "Gallop gallop",
+    "q5":  "Oink oink",
+    "q6":  "Baa baa",
+    "q7":  "Cluck cluck",
+    "q8":  "Quack quack",
+    "q9":  "Hop hop",
+    "q10": "Silent swimmer",
+    "q11": "Ribbit ribbit",
+    "q12": "Buzz buzz",
+    "q13": "Beautiful wings",
+    "q14": "Slowest racer ever",
+    "q15": "Walking sideways",
+    "q16": "Dangerous ocean hunter",
+    "q17": "Super smart sea animal",
+    "q18": "Biggest animal on Earth",
+    "q19": "Can't fly but can swim",
+    "q20": "King of the sky",
+    "q21": "Colorful and loud",
+    "q22": "Never forgets",
+    "q23": "King of the jungle",
+    "q24": "Fierce striped hunter",
+    "q25": "Swings through trees",
+    "q26": "Tallest animal ever",
+    "q27": "Black and white stripes",
+    "q28": "Huge mouth alert",
+    "q29": "One big horn",
+    "q30": "Sharp teeth incoming",
+    "q31": "Jump jump",
+    "q32": "Cute and sleepy",
+    "q33": "Black and white bear",
+    "q34": "Strongest jungle giant",
+    "q35": "Pink and fabulous",
+    "q36": "Beautiful tail feathers",
+    "q37": "Silent night hunter",
+    "q38": "Eight arms",
+    "q39": "Howling at the moon",
+    "q40": "Clever and sneaky",
+    "q41": "Honey lover",
+    "q42": "Desert traveler",
+    "q43": "Clapping flippers",
+    "q44": "Biggest bird alive",
+    "q45": "Floating in the ocean",
+    "q46": "Tiny ocean horse",
+    "q47": "Color changing reptile",
+    "q48": "Green spiky lizard",
+    "q49": "Forest graceful leaper",
+    "q50": "Giant antlers",
+    "q51": "Our closest relative",
+    "q52": "Orange forest climber",
+    "q53": "Spotted jungle cat",
+    "q54": "Spots not stripes",
+    "q55": "Huge mustache guy",
+    "q56": "Cute swimmer",
+    "q57": "Animal engineer",
+    "q58": "Masked troublemaker",
+    "q59": "Dangerous spikes",
+    "q60": "Armor body",
+    "q61": "Slowest climber ever",
+    "q62": "Long nose incoming",
+    "q63": "Weirdest animal ever",
+    "q64": "Unicorn of the sea",
+    "q65": "Massive ocean ray",
+    "q66": "Hard shell seafood",
+    "q67": "Colorful beak seabird",
+    "q68": "Huge colorful beak",
+    "q69": "Huge deadly lizard",
+    "q70": "Cube shaped poop maker",
+    "q71": "Largest rodent ever",
+    "q72": "Cute red climber",
+    "q73": "Small but ferocious",
+    "q74": "Big eyes long tail",
+    "q75": "Covered in scales",
+    "q76": "Cute smiling amphibian",
+    "q77": "Happiest animal alive",
+    "q78": "Tiny but furious",
+    "q79": "Long nosed insect eater",
+    "q80": "Half pig half anteater",
+    "q81": "Half zebra half giraffe",
+    "q82": "Gentle sea giant",
+    "q83": "Dangerous bird alert",
+    "q84": "Tiny flightless bird",
+    "q85": "Prehistoric looking bird",
+    "q86": "Most colorful monkey",
+    "q87": "Enormous eyes, tiny body",
+    "q88": "Creepy long finger",
+    "q89": "Scariest deep sea shark",
+    "q90": "Ugliest fish in the sea",
+    "q91": "Most powerful punch",
+    "q92": "Ocean dragon plant",
+    "q93": "See through frog",
+    "q94": "Tiniest armadillo ever",
+    "q95": "Hairless underground rodent",
+    "q96": "Strangest nose ever",
+    "q97": "Deep sea cute octopus",
+    "q98": "Blue ribbon in the ocean",
+    "q99": "World's smallest monkey",
+    "q100":"Blue feet, blue feet!",
 }
+
+# Answer overrides — leave empty; all animals just get name + reaction.
+ANSWER_OVERRIDES = {}
 
 
 def answer_line(q, i):
@@ -101,9 +160,14 @@ def build_plan():
     data = json.loads(DATA.read_text())
     plan = []
     for slot, text in SCENE_SCRIPTS:
-        plan.append((slot, text, SCENE_SETTINGS))
+        plan.append((slot, text, HINT_SETTINGS))
     for i, q in enumerate(data["questions"]):
         qid = q["id"]
+        # Hint clip (timer phase)
+        hint = HINT_LINES.get(qid, "")
+        if hint:
+            plan.append((f"q_{qid}", hint, HINT_SETTINGS))
+        # Answer clip (reveal phase)
         atext = ANSWER_OVERRIDES.get(qid, answer_line(q, i))
         plan.append((f"a_{qid}", atext, ANSWER_SETTINGS))
     return plan
@@ -128,9 +192,9 @@ def tts(text, settings, out_path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true", help="don't call ElevenLabs; just write the script.txt.")
-    ap.add_argument("--only",    nargs="+", default=[], help="only generate listed slot names (e.g. a_q1).")
-    ap.add_argument("--force",   action="store_true", help="overwrite existing files.")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--only",    nargs="+", default=[])
+    ap.add_argument("--force",   action="store_true")
     args = ap.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -142,7 +206,7 @@ def main():
         return
 
     if not API_KEY:
-        raise SystemExit("ELEVENLABS_API_KEY is not set. Run:  export ELEVENLABS_API_KEY=\"sk_...\"")
+        raise SystemExit("ELEVENLABS_API_KEY is not set.")
 
     only = set(args.only)
     ok = skip = fail = 0
@@ -151,17 +215,16 @@ def main():
             continue
         out = OUT_DIR / f"{slot}.mp3"
         if out.exists() and not args.force:
-            print(f"  [{i:3}/{len(plan)}] {slot:<22}  SKIP (exists)")
+            print(f"  [{i:3}/{len(plan)}] {slot:<22}  SKIP")
             skip += 1
             continue
         try:
             tts(text, settings, out)
-            sz = out.stat().st_size
-            print(f"  [{i:3}/{len(plan)}] {slot:<22}  check {sz} bytes  \"{text[:60]}{'...' if len(text)>60 else ''}\"")
+            print(f"  [{i:3}/{len(plan)}] {slot:<22}  ok  \"{text[:55]}{'...' if len(text)>55 else ''}\"")
             ok += 1
             time.sleep(0.25)
         except Exception as e:
-            print(f"  [{i:3}/{len(plan)}] {slot:<22}  x {e}")
+            print(f"  [{i:3}/{len(plan)}] {slot:<22}  FAIL {e}")
             fail += 1
 
     print(f"\nok={ok} skipped={skip} failed={fail}")
